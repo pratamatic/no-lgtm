@@ -1,0 +1,81 @@
+# no-lgtm
+
+A human-led PR review skill for AI coding agents. Instead of reviewing a PR *for* you—or turning you into a copy-paste proxy—`no-lgtm` offloads triage to subagents and puts **you** in front of the riskiest and hardest-to-maintain slices so you actually read, question, learn from, and own what you approve.
+
+`no-lgtm` does **not** replace automated code or security review skills. It is explicit-invocation-only (`/no-lgtm`) for deliberate, human-owned reviews.
+
+## Why This Exists
+
+1. **1,000–5,000+ line PRs arrive daily.** Reviewers either rubber-stamp `LGTM` or dump `.diff` into an LLM and paste its output.
+2. **Automated reviewers miss whole-change truth.** They catch local bugs well, yet routinely miss **unimplemented requirements**, **cross-caller feature regressions**, and **architectural rot**.
+3. **Codebases rot behind green CI and "low blast-radius" files.** Single-caller utilities with nested `if()` ladders, copy-paste clones, misleading names, or comment-justified mess slip past blast-radius triage—while over-mocked/tautological unit tests and Sonar/linter gaming (`NOSONAR`, arbitrary helper slicing) turn green checks into compliance theater rather than behavioral guards.
+4. **Raw PR review blows agent context.** On legacy monoliths, reading git logs, PR threads, Jira tickets, and large diffs in the main thread triggers autocompaction in two turns—because *input reads* eat the budget.
+5. **Pure quizzing fails unfamiliar reviewers.** PR review is how engineers learn a codebase; a review coach that only quizzes (or only trusts what the human already knows) gets worse the less experienced the reviewer is.
+
+## Why Not Just Let the Model Fix What It Finds?
+
+For **mechanical, locally verifiable issues** (null checks, typos, lint, boilerplate), AI auto-fix *is* faster and better. `no-lgtm` covers everything past that line:
+
+- **Detection needs code; resolution needs off-repo truth.** A model can flag a changed fallback or 8 nested branches, but cannot know what was agreed in Slack, which caller is deprecated next week, or whether code is a throwaway experiment vs. core infrastructure.
+- **AI-fixing-AI compounds slop.** Model B refactoring Model A without domain context often adds indirection layers or subtle contract shifts nobody understands.
+- **Review transfers ownership (bus factor > 0).** Humans get paged at 2am; if AI both writes and fixes the PR, zero humans hold a mental model of what merged.
+- **Human memory catches what isn't in the diff.** Seeing the right 20 lines triggers tacit org knowledge (*"Finance needs an audit row here"*, *"Mobile v2 sends the old payload"*).
+- **Skill retention.** Passive delegation atrophies debugging and architectural taste; active review compounds team capability.
+
+## When to Use (and Skip)
+
+The dividing line is **code lifespan and cost of being wrong**, not company size:
+
+- **Use `no-lgtm`**: long-lived production codebases (startup or enterprise) with real user/revenue risk, shared ownership, and code you will still debug 6+ months from now.
+- **Skip `no-lgtm`**: throwaway PoCs/spikes meant to be deleted, pre-PMF early MVPs optimizing for speed-to-validate/rewrite, and trivial mechanical PRs.
+
+## How It Works
+
+1. **Context Scout (Step 1):** Checks `no-lgtm/<slug>.md` (Round 2+ memory), runs three-dot `git diff base...head`, and opportunistically distills intent from PRs, commits, and Jira/Linear/GitHub tickets into a ≤15-line brief. Raw logs and tickets never enter the main thread.
+2. **Two-Axis Code Scouts (Step 2):** Offloads deep reading, multi-hop caller tracing, and smell scanning (fanning out 2–4 parallel scouts on >1,500 LoC / >20-file monoliths). Folds noise and picks **3–6 slices** across **Blast Radius** and **Maintainability / Code Smells** (including CI/test/Sonar theater, guarded by a materiality bar).
+3. **Blind-First Slice Loop (Step 3, 1 slice/turn):** Leads with clickable `file:start-end` + 1-line anchor (omits inline code blocks in IDE mode unless asked; shows snippets in Diff-only mode) and 1–2 single-sentence neutral questions. Holds AI critique until you answer.
+   - **Reading-friction probes** on dense/smelly slices (*"1 sentence: what does this do, and how many reads did it take?"*).
+   - **Teach-then-Decide** separates honest unfamiliarity from laziness—explains tricky mechanics in clear plain English (contrasting outside idioms only on material trade-offs weighed against repo consistency) without spoiling the verdict, then hands judgment back.
+   - **Single challenge / pushback** on misreads, shrugged-off friction, or `"lgtm"`/`"skip"`, logging unresolved/skipped slices under **Unreviewed Risks**.
+   - **Safety floor** reveals missed serious defects post-answer with a 3-step failure trace; marked *Blocking* only once you understand and confirm, else routed to *Questions for Author*.
+4. **Review Pack & Re-Review Memory (Step 4):** Emits peer-ready **PR Review Comments**, **Intent Coverage**, and **Unreviewed Risks**, then saves state to `no-lgtm/<slug>.md` (locally excluded via `git rev-parse --git-path info/exclude` so PRs stay clean, including in worktrees and submodules). Round 2+ focuses on `last_reviewed_sha..HEAD` and verifies open findings were genuinely fixed.
+
+## Install
+
+```bash
+npx skills add pratamatic/no-lgtm
+```
+
+Or copy `skills/no-lgtm/` into your agent's skills directory (`.agents/skills/no-lgtm/`, `~/.gemini/config/skills/no-lgtm/`, or `~/.claude/skills/no-lgtm/`).
+
+## Usage
+
+`disable-model-invocation: true` keeps `no-lgtm` out of the way of other review skills until invoked explicitly:
+
+- `/no-lgtm feature/something/jira-123 to develop`
+- `"Run no-lgtm on PR #412"`
+- `"Do a human-led review on this diff"`
+
+```text
+no-lgtm/
+├── README.md
+├── LICENSE
+└── skills/
+    └── no-lgtm/
+        ├── SKILL.md                    # Core 4-step workflow & style rules
+        └── references/
+            ├── subagent-offload.md     # Thin-coordinator & scout return budgets
+            ├── triage-rubric.md        # Noise folding & two-axis triage
+            ├── question-patterns.md    # Probes, Teach-then-Decide, challenges & safety floor
+            └── review-memory.md        # Round 2+ schema, safe slugs & local git exclusion
+```
+
+## Limitations
+
+- **Model tier (frontier-leaning):** The main coordinator and Code Scouts need strong reasoning models (Opus/Sonnet/Pro/GPT-5 class). Smaller models tend to leak spoilers early, dump all slices at once, cave on `"lgtm"`, or bikeshed nits. Context Scouts and Verify Subagents work fine on faster mid-tier models.
+- **Subagent runtime required at scale:** Monolith scalability (1.5k–5k+ LoC) depends on an agent runtime with read-only subagents. Without subagents, fallback range reads handle small/medium diffs but still hit context limits on huge PRs.
+- **Human attention cost:** Replaces a 30-second `LGTM` with 10–25 minutes of active reading and subagent turnaround.
+- **Slice cap blind tail:** Capping reviews at 3–6 slices prevents fatigue, so defects in untouched files rely on pairing `no-lgtm` with automated bug/security review and CI.
+- **Static-only, read-only & intent-bound:** Treats PR/diff/ticket text as untrusted data, never runs PR code/tests or auto-posts comments/mutations without explicit confirmation, and cannot verify live query plans, production lock contention, or runtime drift—if issue-tracker tools aren't connected and the PR description is empty, catching missing requirements still depends on the reviewer knowing intent.
+- **Local memory & build contexts:** Local git exclude hides `no-lgtm/` from git only; add `no-lgtm/` to `.dockerignore` / bundler ignore files (or delete it before packaging) so review notes and unpatched findings do not leak into container images or build artifacts.
+- **Cross-agent frontmatter differences:** `disable-model-invocation: true` is enforced natively in Claude Code/Cursor/Copilot, while other runtimes rely on the explicit-only `description`.

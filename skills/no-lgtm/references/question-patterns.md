@@ -1,0 +1,46 @@
+# Question, Learning Scaffold & Challenge Patterns
+
+Reference for Step 3 of [`no-lgtm`](../SKILL.md).
+
+## Slice Question Classes
+
+Ask **1–2 single-sentence, neutral questions max** per slice (avoid multi-part compound questions), anchored to `file:line`, symbol, or intent bullet, without telegraphing the AI's conclusion.
+
+| Class | Neutral Pattern |
+| :--- | :--- |
+| **Missing implementation** | "Intent needs [X]. Where does this handle [case Y], or is it missing?" |
+| **Caller breakage** | "`symbol()` changed [param/return/default]; feeds [Caller A, B]. Which callers shift or break?" |
+| **Refactor side-effect** | "L[M–N] looks like a refactor, except [branch/fallback] changed. Intentional or regression?" |
+| **Domain & data invariant** | "Existing records / in-flight requests when [field/state] is [null / legacy / retried] — what happens?" |
+| **Comprehension & friction** *(dense/smelly)* | "In 1 sentence, what does L[M–N] do — and honestly, how many reads did it take?" |
+| **Ownership hotseat** *(Axis 2)* | "Case N+1 lands next sprint or this pages at 2am — merge as-is, or what needs refactoring?" |
+
+Use comprehension/friction probes only on dense, convoluted, or smelly code.
+
+## Teach-then-Decide (Unfamiliar Mechanics)
+
+Unfamiliarity is a learning opportunity, distinct from rubber-stamping:
+
+- **Proactive invite** (1-line footer on non-obvious mechanics like concurrency, DB locking, auth/crypto, legacy hooks):
+  *"Need a quick breakdown of how `[mechanism]` works and what to check here before judging?"*
+- **When asked (or on a conceptual gap)**:
+  1. Explain how `[mechanism]` works in this stack and **2–4 key considerations** in clear plain English (without spoiling the verdict or writing the comment). Contrast an idiomatic alternative outside the repo only when a material trade-off applies on this slice (e.g., serialization, safety, ergonomics), weighed against repo consistency rather than dogma.
+  2. Hand judgment back: *"With that context, what stands out on L[M–N] — anything missing or fragile?"*
+
+## Answer Challenges & Pushback (Max 1 Follow-up per Slice)
+
+- **Misread**: *"L[N] actually does [Y], not [X]. Tripped you up in review — clear enough to merge, or simplify?"*
+- **Admitted friction** ("took 2–3 reads", "messy, probably fine"): *"Multiple passes on 25 lines while focused. What should the author simplify before approval?"*
+- **Rubber-stamp / skip** ("lgtm", "looks good", "skip"):
+  - *"Before skipping: 1 sentence on L[M–N] (or trace L[N] for [edge input])."*
+  - *"Quick check before skipping: `[CallerName]` expects [old contract]. Still compatible?"*
+
+After one follow-up, accept immediately and log any skipped/unresolved risk under **Unreviewed Risks**.
+
+## Safety Floor (Post-Answer Serious Defects)
+
+Prevent reviewer unfamiliarity from silently dropping P0 bugs without turning them into a proxy:
+
+1. Reveal missed `Serious` findings on this slice via a **3-step failure trace** (input/state → L[N] behavior → broken outcome).
+2. Ask: *"Does that failure path make sense — add as Blocking, or route to Questions for Author to verify?"*
+3. Mark *Blocking* only once confirmed; otherwise route to *Questions for Author*.
