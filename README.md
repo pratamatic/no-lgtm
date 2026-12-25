@@ -42,14 +42,14 @@ The dividing line is **code lifespan, blast radius, and cost of being wrong**—
 
 ## How It Works
 
-1. **Context Scout (Step 1):** Checks `no-lgtm/<slug>.md` (Round 2+ memory), runs three-dot `git diff base...head`, and opportunistically distills intent from PRs, commits, and Jira/Linear/GitHub tickets into a ≤15-line brief. Raw logs and tickets never enter the main thread.
+1. **Context Scout (Step 1):** Checks `no-lgtm-reviews/<slug>.md` (Round 2+ memory), runs three-dot `git diff base...head`, and distills intent from local commits and user-provided context into a ≤15-line brief—fetching PR threads or Jira/Linear/GitHub tickets only when you explicitly pass or request them. Raw logs and tickets never enter the main thread.
 2. **Two-Axis Code Scouts (Step 2):** Offloads deep reading, multi-hop caller tracing, and smell scanning (fanning out 2–4 parallel scouts on >1,500 LoC / >20-file monoliths). Folds noise and picks **3–6 slices** across **Blast Radius** and **Maintainability / Code Smells** (including CI/test/Sonar theater, guarded by a materiality bar).
 3. **Blind-First Slice Loop (Step 3, 1 slice/turn):** Leads with clickable `file:start-end` + 1-line anchor (omits inline code blocks in IDE mode unless asked; shows snippets in Diff-only mode) and 1–2 single-sentence neutral questions. Holds AI critique until you answer.
    - **Reading-friction probes** on dense/smelly slices (*"1 sentence: what does this do, and how many reads did it take?"*).
    - **Teach-then-Decide** separates honest unfamiliarity from laziness—explains tricky mechanics in clear plain English (contrasting outside idioms only on material trade-offs weighed against repo consistency) without spoiling the verdict, then hands judgment back.
    - **Single challenge / pushback** on misreads, shrugged-off friction, or `"lgtm"`/`"skip"`, logging unresolved/skipped slices under **Unreviewed Risks**.
    - **Safety floor** reveals missed serious defects post-answer with a 3-step failure trace; marked *Blocking* only once you understand and confirm, else routed to *Questions for Author*, *Follow-ups*, or *Unreviewed Risks*.
-4. **Review Pack & Re-Review Memory (Step 4):** Emits peer-ready **PR Review Comments**, **Intent Coverage**, and **Unreviewed Risks**, then saves state to `no-lgtm/<slug>.md` (locally excluded via `git rev-parse --git-path info/exclude` so PRs stay clean, including in worktrees and submodules). Round 2+ focuses on `last_reviewed_sha..HEAD` and verifies open findings were genuinely fixed.
+4. **Review Pack & Re-Review Memory (Step 4):** Emits peer-ready **PR Review Comments**, **Intent Coverage**, and **Unreviewed Risks**, then asks before saving state to `no-lgtm-reviews/<slug>.md` (transparent in `git status`; never edits `.git/info/exclude` or `.gitignore`—add `no-lgtm-reviews/` to your own ignore file if desired). Round 2+ focuses on `last_reviewed_sha..HEAD` and verifies open findings were genuinely fixed.
 
 ## Install
 
@@ -80,7 +80,7 @@ no-lgtm/
             ├── subagent-offload.md     # Thin-coordinator & scout return budgets
             ├── triage-rubric.md        # Noise folding & two-axis triage
             ├── question-patterns.md    # Probes, Teach-then-Decide, challenges & safety floor
-            └── review-memory.md        # Round 2+ schema, safe slugs & local git exclusion
+            └── review-memory.md        # Round 2+ schema, safe slugs & transparent local state
 ```
 
 ## Limitations
@@ -90,5 +90,5 @@ no-lgtm/
 - **Human attention cost:** Replaces a 30-second `LGTM` with 10–25 minutes of active reading and subagent turnaround.
 - **Slice cap blind tail:** Capping reviews at 3–6 slices prevents fatigue, so defects in untouched files rely on pairing `no-lgtm` with automated bug/security review and CI.
 - **Static-only, read-only & intent-bound:** Treats PR/diff/ticket text as untrusted data, never runs PR code/tests or auto-posts comments/mutations without explicit confirmation, and cannot verify live query plans, production lock contention, or runtime drift—if issue-tracker tools aren't connected and the PR description is empty, catching missing requirements still depends on the reviewer knowing intent.
-- **Local memory & build contexts:** Local git exclude hides `no-lgtm/` from git only; add `no-lgtm/` to `.dockerignore` / bundler ignore files (or delete it before packaging) so review notes and unpatched findings do not leak into container images or build artifacts.
+- **Local memory & build contexts:** If you confirm saving `no-lgtm-reviews/<slug>.md`, keep it out of commits (e.g., add `no-lgtm-reviews/` to your local `.git/info/exclude` or global gitignore) and add it to `.dockerignore` / bundler ignore files (or delete it before packaging) so review notes and unpatched findings do not leak into PRs, container images, or build artifacts.
 - **Cross-agent frontmatter differences:** `disable-model-invocation: true` is enforced natively in Claude Code/Cursor/Copilot, while other runtimes rely on the explicit-only `description`.
