@@ -14,6 +14,7 @@ Ask **1–2 single-sentence, neutral questions max** per slice (avoid multi-part
 | **Domain & data invariant** | "Existing records / in-flight requests when [field/state] is [null / legacy / retried] — what happens?" |
 | **Comprehension & friction** *(dense/smelly)* | "In 1 sentence, what does L[M–N] do — and honestly, how many reads did it take?" |
 | **Ownership hotseat** *(Axis 2)* | "Case N+1 lands next sprint or this pages at 2am — merge as-is, or what needs refactoring?" |
+| **Adjacent / pre-existing** *(untouched file)* | "Pre-existing `symbol()` at L[M–N] (exercised by this PR's test/caller) handles [case] via [behavior] — risk here, and if so, block this PR or track in a follow-up?" |
 
 Use comprehension/friction probes only on dense, convoluted, or smelly code.
 
@@ -29,7 +30,7 @@ Unfamiliarity is a learning opportunity, distinct from rubber-stamping:
 
 ## Answer Challenges & Pushback (Max 1 Follow-up per Slice)
 
-- **Misread**: *"L[N] actually does [Y], not [X]. Tripped you up in review — clear enough to merge, or simplify?"*
+- **Misread**: *"L[N] actually does [Y], not [X]. Tripped you up in review — clear enough to merge, or simplify?"* (If it hides a `Serious` defect, skip this challenge and handle in **Safety Floor** below.)
 - **Admitted friction** ("took 2–3 reads", "messy, probably fine"): *"Multiple passes on 25 lines while focused. What should the author simplify before approval?"*
 - **Rubber-stamp / skip** ("lgtm", "looks good", "skip"):
   - *"Before skipping: 1 sentence on L[M–N] (or trace L[N] for [edge input])."*
@@ -41,6 +42,6 @@ After one follow-up, accept immediately and log any skipped/unresolved risk unde
 
 Prevent reviewer unfamiliarity from silently dropping P0 bugs without turning them into a proxy:
 
-1. Reveal missed `Serious` findings on this slice via a **3-step failure trace** (input/state → L[N] behavior → broken outcome).
-2. Ask: *"Does that failure path make sense — add as Blocking, or route to Questions for Author to verify?"*
-3. Mark *Blocking* only once confirmed; otherwise route to *Questions for Author*.
+1. Reveal missed `Serious` findings on this slice via a **3-step failure trace** (input/state → L[N] behavior → broken outcome). If triggered by a misread, fold the exact line correction into step 2 of the trace instead of spending a separate challenge turn.
+2. Ask for a quick disposition: *"Does that failure path make sense — **Blocking**, **Question**, **Follow-up**, or **Skip (Unreviewed Risk)**?"*
+3. Mark *Blocking* only once confirmed; route unconfirmed, deferred, or skipped items to *Questions for Author*, *Follow-ups*, or *Unreviewed Risks*. Once answered, accept immediately and advance without further pushback.

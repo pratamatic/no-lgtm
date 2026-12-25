@@ -2,12 +2,14 @@
 
 A human-led PR review skill for AI coding agents. Instead of reviewing a PR *for* you—or turning you into a copy-paste proxy—`no-lgtm` offloads triage to subagents and puts **you** in front of the riskiest and hardest-to-maintain slices so you actually read, question, learn from, and own what you approve.
 
-`no-lgtm` does **not** replace automated code or security review skills. It is explicit-invocation-only (`/no-lgtm`) for deliberate, human-owned reviews.
+`no-lgtm` sits **on top of**—not in place of—your automated pipeline: keep running CI tests, quality gates (linters, typechecks, Sonar), security checks, and automated LLM PR reviewers to catch mechanical bugs and cover the tail outside the 3–6 slices. It is explicit-invocation-only (`/no-lgtm`) for deliberate, human-owned reviews.
 
 ## Why This Exists
 
+**Why human-in-the-loop (HITL)?** Automated AI reviewers already catch local bugs well and will keep getting smarter. Until they can reliably hold off-repo truth, product intent, and domain judgment—and as long as humans are the ones paged at 2am—review works best as a split job: AI scouts, traces callers, and guards the safety floor; the human reads the critical slices, questions assumptions, and owns the merge.
+
 1. **1,000–5,000+ line PRs arrive daily.** Reviewers either rubber-stamp `LGTM` or dump `.diff` into an LLM and paste its output.
-2. **Automated reviewers miss whole-change truth.** They catch local bugs well, yet routinely miss **unimplemented requirements**, **cross-caller feature regressions**, and **architectural rot**.
+2. **Automated reviewers miss whole-change truth.** Local bugs are table stakes; they still routinely miss **unimplemented requirements**, **cross-caller feature regressions**, and **architectural rot**.
 3. **Codebases rot behind green CI and "low blast-radius" files.** Single-caller utilities with nested `if()` ladders, copy-paste clones, misleading names, or comment-justified mess slip past blast-radius triage—while over-mocked/tautological unit tests and Sonar/linter gaming (`NOSONAR`, arbitrary helper slicing) turn green checks into compliance theater rather than behavioral guards.
 4. **Raw PR review blows agent context.** On legacy monoliths, reading git logs, PR threads, Jira tickets, and large diffs in the main thread triggers autocompaction in two turns—because *input reads* eat the budget.
 5. **Pure quizzing fails unfamiliar reviewers.** PR review is how engineers learn a codebase; a review coach that only quizzes (or only trusts what the human already knows) gets worse the less experienced the reviewer is.
@@ -24,10 +26,19 @@ For **mechanical, locally verifiable issues** (null checks, typos, lint, boilerp
 
 ## When to Use (and Skip)
 
-The dividing line is **code lifespan and cost of being wrong**, not company size:
+The dividing line is **code lifespan, blast radius, and cost of being wrong**—not company size:
 
-- **Use `no-lgtm`**: long-lived production codebases (startup or enterprise) with real user/revenue risk, shared ownership, and code you will still debug 6+ months from now.
-- **Skip `no-lgtm`**: throwaway PoCs/spikes meant to be deleted, pre-PMF early MVPs optimizing for speed-to-validate/rewrite, and trivial mechanical PRs.
+**Use `no-lgtm`:**
+- **Long-lived production systems** (startup or enterprise) with real user, security, data, or revenue risk—code you will still debug 6+ months from now.
+- **Shared/team-owned codebases** where bus factor matters, especially large AI-assisted PRs, risky refactors, or changes touching auth, payments, schemas, or core state.
+- **Learning / onboarding reviews** on unfamiliar modules where you want to actually understand the code before owning it.
+
+**Skip `no-lgtm`:**
+- **Urgent production hotfixes** — stop the bleeding first with a fast targeted check; run `no-lgtm` on the follow-up hardening PR if needed.
+- **Vibe-coded side projects, prototypes, and throwaway PoCs/spikes** — built to explore, ship fast, or discard.
+- **Pre-PMF early MVPs** — optimizing for speed-to-validate and expected to be rewritten if it sticks.
+- **Very low-impact services & internal tooling** — non-critical internal dashboards, one-off scripts, or isolated utilities where bugs are cheap and fast to fix forward.
+- **Trivial or mechanical PRs** — copy tweaks, dependency bumps, formatting, generated code, or small obvious diffs where automated checks + a quick read are enough.
 
 ## How It Works
 
@@ -37,7 +48,7 @@ The dividing line is **code lifespan and cost of being wrong**, not company size
    - **Reading-friction probes** on dense/smelly slices (*"1 sentence: what does this do, and how many reads did it take?"*).
    - **Teach-then-Decide** separates honest unfamiliarity from laziness—explains tricky mechanics in clear plain English (contrasting outside idioms only on material trade-offs weighed against repo consistency) without spoiling the verdict, then hands judgment back.
    - **Single challenge / pushback** on misreads, shrugged-off friction, or `"lgtm"`/`"skip"`, logging unresolved/skipped slices under **Unreviewed Risks**.
-   - **Safety floor** reveals missed serious defects post-answer with a 3-step failure trace; marked *Blocking* only once you understand and confirm, else routed to *Questions for Author*.
+   - **Safety floor** reveals missed serious defects post-answer with a 3-step failure trace; marked *Blocking* only once you understand and confirm, else routed to *Questions for Author*, *Follow-ups*, or *Unreviewed Risks*.
 4. **Review Pack & Re-Review Memory (Step 4):** Emits peer-ready **PR Review Comments**, **Intent Coverage**, and **Unreviewed Risks**, then saves state to `no-lgtm/<slug>.md` (locally excluded via `git rev-parse --git-path info/exclude` so PRs stay clean, including in worktrees and submodules). Round 2+ focuses on `last_reviewed_sha..HEAD` and verifies open findings were genuinely fixed.
 
 ## Install
@@ -55,6 +66,8 @@ Or copy `skills/no-lgtm/` into your agent's skills directory (`.agents/skills/no
 - `/no-lgtm feature/something/jira-123 to develop`
 - `"Run no-lgtm on PR #412"`
 - `"Do a human-led review on this diff"`
+
+**Tip:** In Repo/IDE mode, keep the PR's *Files changed* tab open side-by-side—use the IDE to jump full files and call-chain hops, and the PR tab for red/green diff context and pasting the Step 4 Review Pack comments.
 
 ```text
 no-lgtm/

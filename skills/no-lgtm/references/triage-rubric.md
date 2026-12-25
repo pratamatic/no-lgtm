@@ -31,6 +31,7 @@ Independent of caller count. Promote even a 1-caller helper into a **hotseat** s
 
 ## Slice Allocation & Sizing
 
-- **3–6 slices total** (reserve ≥1–2 for Axis 2 when material smells exist; log overflow Tier 2/3 items under **Unreviewed Risks**).
-- **Presentation**: Repo/IDE mode uses clickable `file:start-end` + 1-line anchor (omit inline code blocks unless asked); Diff-only mode includes **15–45 lines** verbatim. Group coupled hunks (e.g., contract change + primary caller) into one slice.
+- **3–6 slices total** (reserve ≥1–2 for Axis 2 when material smells exist; order by severity/payoff so **Slice 1** is always the highest-signal hook; log overflow Tier 2/3 items under **Unreviewed Risks**).
+- **Presentation**: Repo/IDE mode uses clickable `file:start-end` + 1-line anchor (omit inline code blocks unless asked); when a slice spans call hops, present every hop endpoint (`caller → service → SQL/sink`) as clickable links without spoiling the finding. Diff-only mode includes **15–45 lines** verbatim. Group coupled hunks (e.g., contract change + primary caller) into one slice.
+- **Adjacent / pre-existing risks**: only when a `Serious` risk in an untouched file is directly exposed by this PR's test/caller, tag its axis `(adjacent)` (pre-existing) and cap at 1 slice (log extras under **Unreviewed Risks**) so the reviewer makes a clean block vs. follow-up call without spending the slice budget auditing legacy code.
 - **Callers**: attach caller count + top 2–4 locations in Repo mode; tag changed exports `(callers unseen)` and log in **Unreviewed Risks** in Diff-only mode.

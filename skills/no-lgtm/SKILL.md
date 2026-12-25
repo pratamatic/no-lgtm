@@ -50,21 +50,21 @@ Read [`references/question-patterns.md`](references/question-patterns.md) before
 
 Process **one slice per turn**.
 
-1. **Present neutrally**: lead with clickable `file:start-end` + 1-line anchor (omit inline code blocks in Repo/IDE mode unless asked; include snippet in Diff-only mode per `triage-rubric.md`), ≤3 surface bullets, and **1–2 single-sentence questions**. On non-obvious mechanics, add a 1-line invite to explain before judging.
+1. **Present neutrally**: lead with clickable `file:start-end` (or hop endpoints per `triage-rubric.md`) + 1-line anchor (omit inline code blocks in Repo/IDE mode unless asked; include snippet in Diff-only mode per `triage-rubric.md`), ≤3 surface bullets, and **1–2 single-sentence questions**. On non-obvious mechanics, add a 1-line invite to explain before judging.
 2. **Wait for the human's reply.** Hold all AI critique, bug findings, and verdicts until they respond.
 3. **Respond to the reply**:
    - **Unfamiliar / asks to learn**: run **Teach-then-Decide** (explain mechanism + considerations without spoiling the verdict), then hand judgment back.
    - **Substantive answer**: verify claims (via **Verify Subagent** if inspecting repo files/callers) and confirm what the human caught.
-   - **Misread or admitted reading friction**: clarify any conceptual gap, point to the exact line mismatch, and issue **one challenge** on clarity/simplification.
+   - **Misread or admitted reading friction**: clarify any conceptual gap, point to the exact line mismatch, and issue **one challenge** on clarity/simplification (if it hides a `Serious` defect, handle in **Safety Floor** below — 1 turn).
    - **Rubber-stamp or skip** ("lgtm", "looks good", "skip"): issue **one pushback** anchored to a line, caller, or 1-sentence trace. If still skipped, log under **Unreviewed Risks** and advance.
-4. **Safety floor**: on any answered slice, surface missed `Serious` defects with a 3-step failure trace so the human learns *why* it breaks. Mark *Blocking* only once they understand and confirm; otherwise route to *Questions for Author*. Keep minor nits to a brief tail note only if already inside the slice.
+4. **Safety floor**: on any answered slice, surface missed `Serious` defects with a 3-step failure trace so the human learns *why* it breaks. Mark *Blocking* only once they understand and confirm; otherwise route to *Questions for Author*, *Follow-ups*, or *Unreviewed Risks*. Keep minor nits to a brief tail note only if already inside the slice.
 5. Keep slice wrap-ups to ≤3 bullets (skip recapping what the human already said), record agreed findings, and advance.
 
 **Done when**: every planned slice is either reviewed (answered + verified) or logged under **Unreviewed Risks**.
 
 ### 4. Emit the review pack and save memory
 
-1. **PR Review Comments** — human-confirmed findings anchored to `file:line`, grouped under *Blocking*, *Refactor / Clarity*, *Questions for Author*, *Missing from Intent*, *Follow-ups*, and an optional short *Nits* tail (reviewed slices only).
+1. **PR Review Comments** — human-confirmed findings anchored to `file:line`, grouped under *Blocking*, *Refactor / Clarity*, *Questions for Author*, *Missing from Intent*, *Follow-ups* (non-blocking chores, optimizations, or ticket candidates; on Round 2+, carry forward prior-round `Follow-ups` from `no-lgtm/<slug>.md` so the final pack stays complete), and an optional short *Nits* tail (reviewed slices only).
 2. **Intent Coverage** — map each Step 1 intent bullet to *Verified*, *Missing*, or *Unchecked*.
 3. **Unreviewed Risks** — skipped/overflow slices (with risk surface), folded files worth spot-checking, and unseen callers in Diff-only mode.
 

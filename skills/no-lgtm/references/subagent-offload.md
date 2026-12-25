@@ -29,7 +29,7 @@ Keep all subagent returns terse so raw diffs, logs, tickets, and full files stay
 - **Context Scout (≤15 lines)**: `Scope` (`base...head` or `last_reviewed_sha..HEAD`, round, counts, module split), `Intent` (1–5 acceptance criteria), `Prior state` (Round 2+ open findings + unchanged slice count), `Constraints / gaps` (non-goals or unfetchable ticket IDs).
 - **Code Scout**:
   1. `Folded noise`: 1-line summary (counts + categories).
-  2. `Candidate slices` (≤6 single scout; ≤3 per parallel scout): `Title`, `Axis` (`blast-radius` | `code-smell` | `fix-check`), `Location` (`file:start-end`), `Anchor` (1-line summary in Repo/IDE mode; 15–45 line snippet in Diff-only mode), `Surface` (≤3 bullets), `Private AI findings` (≤4 bullets tagged `Serious` vs `Minor`, held until post-answer).
+  2. `Candidate slices` (≤6 single scout; ≤3 per parallel scout): `Title`, `Axis` (`blast-radius` | `code-smell` | `fix-check`, plus `(adjacent)` tag for pre-existing untouched-file risks), `Location` (`file:start-end`; in Repo/IDE mode list every hop endpoint `caller → service → sink` when the trace/risk spans call hops), `Anchor` (1-line summary in Repo/IDE mode; 15–45 line snippet in Diff-only mode), `Surface` (≤3 bullets), `Private AI findings` (≤4 bullets tagged `Serious` vs `Minor`, held until post-answer).
   3. `Overflow risks`: 1-line bullets for noteworthy excluded changes.
 - **Verify Subagent**: `Verdict` (`Confirmed` | `Refuted` | `Unclear`) + ≤10 lines of factual evidence with `file:line`.
 
