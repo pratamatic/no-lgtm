@@ -42,22 +42,45 @@ The dividing line is **code lifespan, blast radius, and cost of being wrong**—
 
 ## How It Works
 
-1. **Context Scout (Step 1):** Checks `no-lgtm-reviews/<slug>.md` (Round 2+ memory), runs three-dot `git diff base...head`, and distills intent from local commits and user-provided context into a ≤15-line brief—fetching PR threads or Jira/Linear/GitHub tickets only when you explicitly pass or request them. Raw logs and tickets never enter the main thread.
-2. **Two-Axis Code Scouts (Step 2):** Offloads deep reading, multi-hop caller tracing, and smell scanning (fanning out 2–4 parallel scouts on >1,500 LoC / >20-file monoliths). Folds noise and picks **3–6 slices** across **Blast Radius** and **Maintainability / Code Smells** (including CI/test/Sonar theater, guarded by a materiality bar).
-3. **Blind-First Slice Loop (Step 3, 1 slice/turn):** Leads with clickable `file:start-end` + 1-line anchor (omits inline code blocks in IDE mode unless asked; shows snippets in Diff-only mode) and 1–2 single-sentence neutral questions. Holds AI critique until you answer.
+1. **Context Scout (Step 1):** Checks prior review memory (Round 2+ state), runs three-dot `git diff base...head`, and distills intent from local commits and user-provided context into a ≤15-line brief—fetching PR threads or Jira/Linear/GitHub tickets only when you explicitly pass or request them. Raw logs and tickets never enter the main thread.
+2. **Two-Axis Code Scouts (Step 2):** Offloads deep reading, multi-hop caller tracing, and smell scanning (fanning out 2–4 parallel scouts on >1,500 LoC / >20-file monoliths). Folds noise and picks **3–6 slices** across **Blast Radius** and **Maintainability / Code Smells** (including parallel/re-implemented domain logic, untested branches, and CI/test/Sonar theater, guarded by a materiality bar).
+3. **Blind-First Slice Loop (Step 3, 1 slice/turn):** Leads with clickable `file:start-end` + ≤2 tight bullets (omits inline code blocks in IDE mode unless asked; shows snippets in Diff-only mode) and 1–2 single-sentence neutral questions. Holds AI critique until you answer.
    - **Reading-friction probes** on dense/smelly slices (*"1 sentence: what does this do, and how many reads did it take?"*).
    - **Teach-then-Decide** separates honest unfamiliarity from laziness—explains tricky mechanics in clear plain English (contrasting outside idioms only on material trade-offs weighed against repo consistency) without spoiling the verdict, then hands judgment back.
    - **Single challenge / pushback** on misreads, shrugged-off friction, or `"lgtm"`/`"skip"`, logging unresolved/skipped slices under **Unreviewed Risks**.
    - **Safety floor** reveals missed serious defects post-answer with a 3-step failure trace; marked *Blocking* only once you understand and confirm, else routed to *Questions for Author*, *Follow-ups*, or *Unreviewed Risks*.
-4. **Review Pack & Re-Review Memory (Step 4):** Emits peer-ready **PR Review Comments**, **Intent Coverage**, and **Unreviewed Risks** (optionally posting confirmed comments as a pending/comment-only PR review via your configured GitHub integration—strictly after you confirm `owner/repo` and PR ID), then asks before saving state to `no-lgtm-reviews/<slug>.md` (transparent in `git status`; never edits `.git/info/exclude` or `.gitignore`—add `no-lgtm-reviews/` to your own ignore file if desired). Round 2+ focuses on `last_reviewed_sha..HEAD` and verifies open findings were genuinely fixed.
+4. **Review Pack & Re-Review Memory (Step 4):** Emits peer-ready **PR Review Comments**, **Intent Coverage**, and **Unreviewed Risks** (optionally posting confirmed comments as a pending/comment-only PR review via your configured GitHub integration—strictly after you confirm `owner/repo` and PR ID), then shows the exact path and asks for approval before saving state (preferring your runtime's persistent per-repo memory if exposed, or `<repo-root>/no-lgtm-reviews/<slug>.md` as a transparent fallback; never edits `.git/info/exclude` or `.gitignore`). Round 2+ focuses on `last_reviewed_sha..HEAD` and verifies open findings were genuinely fixed.
+
+## What It Looks Like
+
+**During the slice loop (Step 3):**
+```text
+Slice 1 — Discount cap (Axis 1) · src/pricing.ts:40-58
+- Combines coupon % with VIP +20% bonus; caps combined discount at L52 (untested branch).
+- Parallel discount math already exists in src/billing/quote.ts:88.
+Q: Intent caps combined discount at 30% — what does L52-54 return for a VIP with a 15% coupon?
+```
+
+**Final review pack (Step 4):**
+```markdown
+## PR Review Comments
+- **Blocking** - discount cap resets to 20% instead of 30% - `src/pricing.ts:52-54`
+  > When combined discount exceeds 30%, L53 resets it to 20 instead of capping at 30, penalizing VIP users with coupons. Clamp to 30 and add a test covering the boundary.
+- **Refactor / Clarity [High-Impact]** - parallel discount logic - `src/pricing.ts:40-58`
+  > `src/billing/quote.ts:88` already computes tiered discounts; reusing it avoids silent drift when pricing rules change.
+- **Follow-ups [Ticket]** - reject negative coupon values - `src/pricing.ts:42`
+  > Non-blocking for this PR, but worth validating `couponPct >= 0` in a follow-up ticket.
+```
 
 ## Install
 
+**Global install recommended** — `no-lgtm` is a personal review workflow (`disable-model-invocation: true`), so installing globally makes `/no-lgtm` available across all your repos without adding skill files to each project:
+
 ```bash
-npx skills add pratamatic/no-lgtm
+npx skills add pratamatic/no-lgtm -g
 ```
 
-Or copy `skills/no-lgtm/` into your agent's skills directory (`.agents/skills/no-lgtm/`, `~/.gemini/config/skills/no-lgtm/`, or `~/.claude/skills/no-lgtm/`).
+For a single repo only, omit `-g` (`npx skills add pratamatic/no-lgtm`). Or copy `skills/no-lgtm/` manually into your agent's global skills directory (`~/.gemini/config/skills/no-lgtm/`, `~/.claude/skills/no-lgtm/`, or repo-local `.agents/skills/no-lgtm/`).
 
 ## Usage
 
@@ -68,6 +91,8 @@ Or copy `skills/no-lgtm/` into your agent's skills directory (`.agents/skills/no
 - `"Do a human-led review on this diff"`
 
 **Tip:** In Repo/IDE mode, keep the PR's *Files changed* tab open side-by-side—use the IDE to jump full files and call-chain hops, and the PR tab for red/green diff context and pasting the Step 4 Review Pack comments.
+
+**Shorthand replies:** during slices, reply tersely with a reason (`clean: <why>`, `blocking: <why>`, `follow-up: <why>`) or `explain` for Teach-then-Decide — bare `"lgtm"`/`"skip"` triggers one pushback.
 
 ```text
 no-lgtm/
@@ -90,5 +115,5 @@ no-lgtm/
 - **Human attention cost:** Replaces a 30-second `LGTM` with 10–25 minutes of active reading and subagent turnaround.
 - **Slice cap blind tail:** Capping reviews at 3–6 slices prevents fatigue, so defects in untouched files rely on pairing `no-lgtm` with automated bug/security review and CI.
 - **Static-only, read-only & intent-bound:** Treats PR/diff/ticket text as untrusted data, never runs PR code/tests or auto-posts comments/mutations without explicit confirmation, and cannot verify live query plans, production lock contention, or runtime drift—if issue-tracker tools aren't connected and the PR description is empty, catching missing requirements still depends on the reviewer knowing intent.
-- **Local memory & build contexts:** If you confirm saving `no-lgtm-reviews/<slug>.md`, keep it out of commits (e.g., add `no-lgtm-reviews/` to your local `.git/info/exclude` or global gitignore) and add it to `.dockerignore` / bundler ignore files (or delete it before packaging) so review notes and unpatched findings do not leak into PRs, container images, or build artifacts.
+- **Local memory & build contexts:** If you confirm saving review memory repo-locally (`no-lgtm-reviews/<slug>.md`), keep it out of commits (e.g., add `no-lgtm-reviews/` to your local `.git/info/exclude` or global gitignore) and add it to `.dockerignore` / bundler ignore files (or delete it before packaging) so review notes and unpatched findings do not leak into PRs, container images, or build artifacts.
 - **Cross-agent frontmatter differences:** `disable-model-invocation: true` is enforced natively in Claude Code/Cursor/Copilot, while other runtimes rely on the explicit-only `description`.
