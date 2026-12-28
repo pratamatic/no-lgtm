@@ -23,7 +23,7 @@ Pull any folded file back into Axis 1 if a logic, config, or contract edit hides
 
 Independent of caller count. Promote even a 1-caller helper into a **hotseat** slice when it adds **maintenance debt** or high **cognitive load**:
 
-- **Structure & complexity**: tangled responsibilities, branching/flag soup, divergent copy-paste clones, unnecessary wrapper indirection, or control flow hard to trace on first pass.
+- **Structure & complexity**: tangled responsibilities, branching/flag soup, parallel / re-implemented domain logic (solving the same concern as an existing helper, service, or query in sibling modules/entities even if written differently — silent drift risk), divergent copy-paste clones, unnecessary wrapper indirection, or control flow hard to trace on first pass.
 - **Clarity & naming**: vague/misleading names, or walls of comments justifying unclear code instead of simplifying it.
 - **CI / test theater**: tests that mirror implementation, over-mock internals, or chase coverage without guarding behavior; linter/Sonar gaming (arbitrary helper slicing to dodge complexity caps, `NOSONAR`/`@ts-ignore`/`eslint-disable` suppressions, dead fallback padding).
 
@@ -32,6 +32,7 @@ Independent of caller count. Promote even a 1-caller helper into a **hotseat** s
 ## Slice Allocation & Sizing
 
 - **3–6 slices total** (reserve ≥1–2 for Axis 2 when material smells exist; order by severity/payoff so **Slice 1** is always the highest-signal hook; log overflow Tier 2/3 items under **Unreviewed Risks**).
-- **Presentation**: Repo/IDE mode uses clickable `file:start-end` + 1-line anchor (omit inline code blocks unless asked); when a slice spans call hops, present every hop endpoint (`caller → service → SQL/sink`) as clickable links without spoiling the finding. Diff-only mode includes **15–45 lines** verbatim. Group coupled hunks (e.g., contract change + primary caller) into one slice.
+- **Presentation**: Repo/IDE mode uses clickable `file:start-end` + ≤2 tight anchor/surface bullets (omit inline code blocks unless asked); when a slice spans call hops, present every hop endpoint (`caller → service → SQL/sink`) as clickable links without spoiling the finding. Diff-only mode includes **15–45 lines** verbatim. Group coupled hunks (e.g., contract change + primary caller) into one slice.
 - **Adjacent / pre-existing risks**: only when a `Serious` risk in an untouched file is directly exposed by this PR's test/caller, tag its axis `(adjacent)` (pre-existing) and cap at 1 slice (log extras under **Unreviewed Risks**) so the reviewer makes a clean block vs. follow-up call without spending the slice budget auditing legacy code.
 - **Callers**: attach caller count + top 2–4 locations in Repo mode; tag changed exports `(callers unseen)` and log in **Unreviewed Risks** in Diff-only mode.
+- **Missing tests**: on Tier 1/2 slices adding new logic or failure branches, check existing/PR tests and note `untested branch` in the slice surface when coverage is absent (distinct from Axis 2 test theater).

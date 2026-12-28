@@ -13,12 +13,12 @@ Every scout dispatch enforces `SKILL.md` **Boundaries**:
 
 ## Roles & Triggers
 
-| Role | Trigger | Scope |
-| :--- | :--- | :--- |
-| **Context Scout** (Step 1) | Any PR, branch (`base...head`), or repo commit | Checks `no-lgtm-reviews/<slug>.md` (per `review-memory.md`), runs three-dot `git diff --stat base...head` (or `last_reviewed_sha..HEAD` on Round 2+), and reads local commit history. Only reads PR body/comments or fetches a verified ticket ID via configured Jira/Linear/GitHub tools when the user explicitly provides or requests it (never arbitrary URLs; silent fallback if absent/unauthenticated). |
-| **Code Scout** (Step 2) | Diff >300 LoC, >5 files, or any repo caller trace | Reads diff + surrounding repo deeply (multi-hop callers, tests, migrations, hot-file history) and scores both axes per `triage-rubric.md`. |
-| **Parallel Code Scouts** (Step 2) | >1,500 LoC or >20 files | Partition changed files by module/directory from Context Scout and fan out **2–4 parallel scouts**; each returns top 2–3 slices for the coordinator to merge into the global 3–6. |
-| **Verify Subagent** (Step 3) | Human answer requires checking legacy callers, DB usage, or tests | Inspects target files in isolation instead of opening them in the main thread. |
+| Role | Trigger | Model | Scope |
+| :--- | :--- | :--- | :--- |
+| **Context Scout** (Step 1) | Any PR, branch (`base...head`), or repo commit | Mid-tier (or inherit; avoid lite) | Checks `no-lgtm-reviews/<slug>.md` (per `review-memory.md`), runs three-dot `git diff --stat base...head` (or `last_reviewed_sha..HEAD` on Round 2+), and reads local commit history. Only reads PR body/comments or fetches a verified ticket ID via configured Jira/Linear/GitHub tools when the user explicitly provides or requests it (never arbitrary URLs; silent fallback if absent/unauthenticated). |
+| **Code Scout** (Step 2) | Diff >300 LoC, >5 files, or any repo caller trace | Inherit / strongest reasoning | Reads diff + surrounding repo deeply (multi-hop callers, parallel/re-implemented logic across sibling modules & domain entities, test coverage gaps, migrations, hot-file history) and scores both axes per `triage-rubric.md`. |
+| **Parallel Code Scouts** (Step 2) | >1,500 LoC or >20 files | Inherit / strongest reasoning | Partition changed files by module/directory from Context Scout and fan out **2–4 parallel scouts**; each returns top 2–3 slices for the coordinator to merge into the global 3–6. |
+| **Verify Subagent** (Step 3) | Human answer requires checking legacy callers, DB usage, or tests | Inherit / strongest reasoning | Inspects target files in isolation instead of opening them in the main thread. |
 
 Small pasted diffs (≤300 LoC, ≤5 files, no external tools) may be read directly.
 
@@ -29,10 +29,10 @@ Keep all subagent returns terse so raw diffs, logs, tickets, and full files stay
 - **Context Scout (≤15 lines)**: `Scope` (`base...head` or `last_reviewed_sha..HEAD`, round, counts, module split), `Intent` (1–5 acceptance criteria), `Prior state` (Round 2+ open findings + unchanged slice count), `Constraints / gaps` (non-goals or unfetchable ticket IDs).
 - **Code Scout**:
   1. `Folded noise`: 1-line summary (counts + categories).
-  2. `Candidate slices` (≤6 single scout; ≤3 per parallel scout): `Title`, `Axis` (`blast-radius` | `code-smell` | `fix-check`, plus `(adjacent)` tag for pre-existing untouched-file risks), `Location` (`file:start-end`; in Repo/IDE mode list every hop endpoint `caller → service → sink` when the trace/risk spans call hops), `Anchor` (1-line summary in Repo/IDE mode; 15–45 line snippet in Diff-only mode), `Surface` (≤3 bullets), `Private AI findings` (≤4 bullets tagged `Serious` vs `Minor`, held until post-answer).
+  2. `Candidate slices` (≤6 single scout; ≤3 per parallel scout): `Title`, `Axis` (`blast-radius` | `code-smell` | `fix-check`, plus `(adjacent)` tag for pre-existing untouched-file risks), `Location` (`file:start-end`; in Repo/IDE mode list every hop endpoint `caller → service → sink` when the trace/risk spans call hops), `Anchor` (1-line summary in Repo/IDE mode; 15–45 line snippet in Diff-only mode), `Surface` (≤2 bullets; note `untested branch` or parallel/existing implementation path when relevant), `Private AI findings` (≤4 bullets tagged `Serious` vs `Minor`, held until post-answer).
   3. `Overflow risks`: 1-line bullets for noteworthy excluded changes.
 - **Verify Subagent**: `Verdict` (`Confirmed` | `Refuted` | `Unclear`) + ≤10 lines of factual evidence with `file:line`.
 
 ## Tool-Agnostic Fallback
 
-Use whatever read-only subagent tool the runtime exposes (`research`, `Explore`, `Agent`). Without subagents, run `git diff --stat base...head`, bound `git log`, search via `rg`, and read only targeted line ranges.
+Use whatever read-only subagent tool the runtime exposes (`research`, `Explore`, `Agent`). When dispatching Code Scouts or Verify Subagents, keep them on the parent/strongest reasoning model rather than lightweight Explore presets. Without subagents, run `git diff --stat base...head`, bound `git log`, search via `rg`, and read only targeted line ranges.

@@ -32,7 +32,7 @@ Unfamiliarity is a learning opportunity, distinct from rubber-stamping:
 
 - **Misread**: *"L[N] actually does [Y], not [X]. Tripped you up in review — clear enough to merge, or simplify?"* (If it hides a `Serious` defect, skip this challenge and handle in **Safety Floor** below.)
 - **Admitted friction** ("took 2–3 reads", "messy, probably fine"): *"Multiple passes on 25 lines while focused. What should the author simplify before approval?"*
-- **Rubber-stamp / skip** ("lgtm", "looks good", "skip"):
+- **Rubber-stamp / skip** (bare "lgtm", "looks good", "clean", "skip" with no rationale — accept terse shorthand with a concrete reason like `clean: <why>`, `blocking: <why>`, or `follow-up: <why>` directly):
   - *"Before skipping: 1 sentence on L[M–N] (or trace L[N] for [edge input])."*
   - *"Quick check before skipping: `[CallerName]` expects [old contract]. Still compatible?"*
 

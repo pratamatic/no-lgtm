@@ -49,7 +49,7 @@ The dividing line is **code lifespan, blast radius, and cost of being wrong**—
    - **Teach-then-Decide** separates honest unfamiliarity from laziness—explains tricky mechanics in clear plain English (contrasting outside idioms only on material trade-offs weighed against repo consistency) without spoiling the verdict, then hands judgment back.
    - **Single challenge / pushback** on misreads, shrugged-off friction, or `"lgtm"`/`"skip"`, logging unresolved/skipped slices under **Unreviewed Risks**.
    - **Safety floor** reveals missed serious defects post-answer with a 3-step failure trace; marked *Blocking* only once you understand and confirm, else routed to *Questions for Author*, *Follow-ups*, or *Unreviewed Risks*.
-4. **Review Pack & Re-Review Memory (Step 4):** Emits peer-ready **PR Review Comments**, **Intent Coverage**, and **Unreviewed Risks**, then asks before saving state to `no-lgtm-reviews/<slug>.md` (transparent in `git status`; never edits `.git/info/exclude` or `.gitignore`—add `no-lgtm-reviews/` to your own ignore file if desired). Round 2+ focuses on `last_reviewed_sha..HEAD` and verifies open findings were genuinely fixed.
+4. **Review Pack & Re-Review Memory (Step 4):** Emits peer-ready **PR Review Comments**, **Intent Coverage**, and **Unreviewed Risks** (optionally posting confirmed comments as a pending/comment-only PR review via your configured GitHub integration—strictly after you confirm `owner/repo` and PR ID), then asks before saving state to `no-lgtm-reviews/<slug>.md` (transparent in `git status`; never edits `.git/info/exclude` or `.gitignore`—add `no-lgtm-reviews/` to your own ignore file if desired). Round 2+ focuses on `last_reviewed_sha..HEAD` and verifies open findings were genuinely fixed.
 
 ## Install
 
@@ -85,7 +85,7 @@ no-lgtm/
 
 ## Limitations
 
-- **Model tier (frontier-leaning):** The main coordinator and Code Scouts need strong reasoning models (Opus/Sonnet/Pro/GPT-5 class). Smaller models tend to leak spoilers early, dump all slices at once, cave on `"lgtm"`, or bikeshed nits. Context Scouts and Verify Subagents work fine on faster mid-tier models.
+- **Model tier (frontier-leaning):** The main coordinator and Code Scouts need strong reasoning models (Opus/Sonnet/Pro/GPT-5 class). Smaller models tend to leak spoilers early, dump all slices at once, cave on `"lgtm"`, or bikeshed nits. Context Scouts work fine on faster mid-tier models; keep Code Scouts and Verify Subagents on strong reasoning models.
 - **Subagent runtime required at scale:** Monolith scalability (1.5k–5k+ LoC) depends on an agent runtime with read-only subagents. Without subagents, fallback range reads handle small/medium diffs but still hit context limits on huge PRs.
 - **Human attention cost:** Replaces a 30-second `LGTM` with 10–25 minutes of active reading and subagent turnaround.
 - **Slice cap blind tail:** Capping reviews at 3–6 slices prevents fatigue, so defects in untouched files rely on pairing `no-lgtm` with automated bug/security review and CI.
