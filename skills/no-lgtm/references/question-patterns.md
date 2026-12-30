@@ -22,6 +22,8 @@ Use comprehension/friction probes only on dense, convoluted, or smelly code.
 
 Unfamiliarity is a learning opportunity, distinct from rubber-stamping:
 
+- **Slice 1 ask-back cue** *(once per session, omitted on Slices 2+)*:
+  *"Reply with your take (or shorthand: `clean`/`blocking`/`follow-up: <why>`), or ask back anytime (`explain`, `show code`, `trace callers`)."*
 - **Proactive invite** (1-line footer on non-obvious mechanics like concurrency, DB locking, auth/crypto, legacy hooks):
   *"Need a quick breakdown of how `[mechanism]` works and what to check here before judging?"*
 - **When asked (or on a conceptual gap)**:
@@ -45,3 +47,10 @@ Prevent reviewer unfamiliarity from silently dropping P0 bugs without turning th
 1. Reveal missed `Serious` findings on this slice via a **3-step failure trace** (input/state → L[N] behavior → broken outcome). If triggered by a misread, fold the exact line correction into step 2 of the trace instead of spending a separate challenge turn.
 2. Ask for a quick disposition: *"Does that failure path make sense — **Blocking**, **Question**, **Follow-up**, or **Skip (Unreviewed Risk)**?"*
 3. Mark *Blocking* only once confirmed; route unconfirmed, deferred, or skipped items to *Questions for Author*, *Follow-ups*, or *Unreviewed Risks*. Once answered, accept immediately and advance without further pushback.
+
+## Existing PR Threads & Author Callouts
+
+When Step 1 read the PR description or existing comments:
+
+- **Blind-first**: keep the slice prompt neutral — a header tag like `(open PR thread)` or `(PR desc)` is fine, while holding the other reviewer's verdict or author rationale until the human responds.
+- **Post-answer disclosure**: after the human answers, briefly name the matching PR topic (`PR description` callout or `human`/`bot` thread, `open` vs `resolved`, and whether `HEAD` actually fixes it) so they pick the disposition: **already covered (omit)**, **reinforce / add new angle**, **push back on stated trade-off**, or **reopen (still repros in `HEAD`)**.

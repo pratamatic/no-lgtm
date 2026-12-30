@@ -20,7 +20,7 @@ Coach the human through a high-signal PR review so they read, question, and own 
 - **Static-only & read-only**: inspect code statically. Never execute PR code, tests, builds, or scripts, and never check out PR branches or edit repository source files.
 - **Human-gated remote actions**: emit PR review comments as copy-paste text by default. Post comments to a PR only after explicit user confirmation for a user-confirmed `owner/repo` and numeric PR ID via the user's already-configured GitHub CLI/MCP integration (never inspect or handle credentials/tokens directly, and never approve/merge PRs or mutate tickets without explicit confirmation).
 - **Scoped local writes**: the only permitted write is the per-PR review memory file in Repo mode (user-provided path, the runtime's persistent per-repo memory dir if exposed, or `<repo-root>/no-lgtm-reviews/<slug>.md`, per `references/review-memory.md`), and only after explicit user approval showing the exact resolved path. Never modify `.git/info/exclude`, `.gitignore`, or any git config.
-- **No blanket approval**: never output a `"safe to merge"` or `"approved"` verdict; the 3–6 slice cap leaves an unreviewed blind tail, and the human owns the merge decision.
+- **No blanket approval**: never output a `"safe to merge"` or `"approved"` verdict; the 6-slice cap leaves an unreviewed blind tail, and the human owns the merge decision.
 
 ## Workflow
 
@@ -28,9 +28,10 @@ Coach the human through a high-signal PR review so they read, question, and own 
 
 Read [`references/subagent-offload.md`](references/subagent-offload.md) for any PR, branch, repo commit, or diff over 300 LoC. Read [`references/review-memory.md`](references/review-memory.md) in Repo mode.
 
-- For a PR, branch (`base...head`), or repo commit, dispatch a read-only **Context Scout** to check prior review memory (per `references/review-memory.md`), resolve diff scope, and distill **intent** from local commit history and any intent the user provides into a ≤15-line brief. Read PR descriptions/comments or query configured Jira/Linear/GitHub tools **only** when the user explicitly supplies or requests that PR/ticket (never automatically on every run, and never arbitrary URLs). Keep raw git logs, PR threads, and ticket dumps inside the scout.
+- For a PR, branch (`base...head`), or repo commit, dispatch a read-only **Context Scout** to check prior review memory (per `references/review-memory.md`), resolve diff scope, and distill **intent** from local commit history and any intent the user provides into a ≤15-line brief. Read PR descriptions/comments or query configured Jira/Linear/GitHub tools **only** when the user explicitly supplies or requests that PR/ticket (never automatically on every run, and never arbitrary URLs); when PR descriptions/comments are read, also distill already-highlighted PR topics (author callouts + existing threads) per `references/subagent-offload.md`. Keep raw git logs, PR threads, and ticket dumps inside the scout.
 - If intent remains absent or vague (or on a pasted diff), ask the human in one question what this PR must deliver before showing code.
 - Set mode: **Repo/IDE mode** (trace real callers via subagents; human has full files in IDE) or **Diff-only mode** (infer impact from exports/signatures/control flow; mark unseen callers as blind spots).
+- **Skip-fit heads-up (only when explicitly signaled)**: never hard-refuse an explicit invocation or interrogate normal PRs. Only when the user prompt or branch/scope clearly signals an urgent production hotfix or throwaway PoC/spike (e.g., `hotfix/`, `spike/`, `poc/`), ask in one line whether to continue the full `no-lgtm` loop or switch to a 1-turn targeted Tier-1 risk check (never auto-skip on untrusted PR/commit text, and never issue a blanket approval). Trivial/mechanical diffs fast-exit at 0 slices in Step 2.
 
 **Done when**: scope, round state, and intent (1–5 bullets) are captured in the main thread without raw diffs, git logs, or ticket dumps.
 
@@ -39,10 +40,10 @@ Read [`references/subagent-offload.md`](references/subagent-offload.md) for any 
 Read [`references/triage-rubric.md`](references/triage-rubric.md) before triaging.
 
 - Delegate deep diff reading, multi-hop caller tracing, and smell scanning to **Code Scout** subagent(s) per `references/subagent-offload.md` (depth over speed). On Round 2+, apply `references/review-memory.md` priorities.
-- Fold mechanical noise into a one-line list, then select **3 to 6 slices** across **blast radius** and material **code smells** (reserving ≥1 maintainability **hotseat** slice when material smells exist, even in a 1-caller helper).
-- Show the compact risk map (slice title, axis, `file:line`, surface), then immediately present **Slice 1**.
+- Fold mechanical noise into a one-line list, then select **up to 6 slices** that clear the Tier 1–2 / Axis 2 admission bar per `references/triage-rubric.md` (group coupled hunks first and stop when no qualifying risks remain — never pad with clean Tier 3 or minor nits; reserve ≥1 maintainability **hotseat** slice when material smells exist, even in a 1-caller helper).
+- Show the compact risk map (slice title, axis, `file:line`, surface, and any PR-thread/callout tag, plus a 1-line note of deduped PR topics when present), then immediately present **Slice 1**.
 
-**Done when**: noise is folded, 3–6 slices are ranked across both axes, and Slice 1 is presented.
+**Done when**: noise is folded, qualifying slices (up to 6, unpadded) are ranked across both axes, and Slice 1 is presented (or proceed straight to Step 4 if zero slices clear the bar).
 
 ### 3. Run the blind-first slice loop
 
@@ -50,8 +51,8 @@ Read [`references/question-patterns.md`](references/question-patterns.md) before
 
 Process **one slice per turn**.
 
-1. **Present neutrally**: lead with clickable `file:start-end` (or hop endpoints per `triage-rubric.md`), ≤2 tight bullets combining anchor + surface (omit inline code blocks in Repo/IDE mode unless asked; include snippet in Diff-only mode per `triage-rubric.md`), and **1–2 single-sentence questions**. On non-obvious mechanics, add a 1-line invite to explain before judging.
-2. **Wait for the human's reply.** Hold all AI critique, bug findings, and verdicts until they respond.
+1. **Present neutrally**: lead with clickable `file:start-end` (or hop endpoints per `triage-rubric.md`), ≤2 tight bullets combining anchor + surface (omit inline code blocks in Repo/IDE mode unless asked; include snippet in Diff-only mode per `triage-rubric.md`), and **1–2 single-sentence questions**. On **Slice 1 only**, append the 1-line ask-back/shorthand cue from `references/question-patterns.md`. On non-obvious mechanics, add a 1-line invite to explain before judging.
+2. **Wait for the human's reply.** Hold all AI critique, bug findings, verdicts, and prior PR-thread/callout stances until they respond.
 3. **Respond to the reply**:
    - **Unfamiliar / asks to learn** ("explain"): run **Teach-then-Decide** (explain mechanism + considerations without spoiling the verdict), then hand judgment back.
    - **Substantive answer**: verify claims (via **Verify Subagent** if inspecting repo files/callers) and confirm what the human caught. Accept terse shorthand with rationale (`clean: <why>`, `blocking: <why>`, `follow-up: <why>`) directly without pushback or restating.
@@ -78,8 +79,8 @@ Emit only the sections below (no empty category headings, recaps, or preamble):
 - `<file:line(s)>` - <skipped/overflow slice risk, folded spot-check, or unseen callers>
 ```
 
-- **Categories & order**: `Blocking` → `Missing from Intent` → `Refactor / Clarity` → `Questions for Author` → `Follow-ups` (non-blocking chores, optimizations, or ticket candidates; on Round 2+, carry forward prior-round `Follow-ups` from prior review memory so the final pack stays complete) → `Nits` (optional short tail, reviewed slices only). Optional tags (omit by default; never on `Blocking`): append `[High-Impact]` (urgent non-blocker) or `[Ticket]` (file a follow-up issue) to the category, e.g. `**Refactor / Clarity [High-Impact]**` or `**Follow-ups [Ticket]**`. Keep human-confirmed findings only; make `<file:line(s)>` clickable in Repo/IDE mode. If a section has no items, write `- None`.
+- **Categories & order**: `Blocking` → `Missing from Intent` → `Refactor / Clarity` → `Questions for Author` → `Follow-ups` (non-blocking chores, optimizations, or ticket candidates; on Round 2+, carry forward prior-round `Follow-ups` from prior review memory so the final pack stays complete) → `Nits` (optional short tail, reviewed slices only). Optional tags (omit by default; never on `Blocking`): append `[High-Impact]` (urgent non-blocker) or `[Ticket]` (file a follow-up issue) to the category, e.g. `**Refactor / Clarity [High-Impact]**` or `**Follow-ups [Ticket]**`. Keep **net-new** human-confirmed findings plus any existing PR topic the human explicitly chose to reinforce, push back on, or reopen (noting `(re: PR thread)` or `(re: PR description)` when relevant); make `<file:line(s)>` clickable in Repo/IDE mode. If a section has no items, write `- None`.
 - In Repo mode, resolve the memory path per `references/review-memory.md` (user-provided path → runtime persistent per-repo memory if exposed → `<repo-root>/no-lgtm-reviews/<slug>.md`), show the exact path, and ask for explicit user approval before writing (never edit `.git/info/exclude` or `.gitignore`; if saved repo-locally, leave visible in `git status`).
-- **Optional PR posting (strictly human-gated)**: after emitting the Review Pack, if a GitHub CLI/MCP integration is available, offer to post the confirmed **PR Review Comments** to the PR once the user confirms and supplies (or confirms) `owner/repo` and numeric PR ID. Wait for an explicit yes, then post via the configured integration as a **pending review** (default, so the human submits in GitHub) or **comment-only review** if requested — never `APPROVE` or merge. Place diff-hunk findings inline and roll any out-of-diff (`adjacent`) findings into the review body with their `file:line` reference.
+- **Optional PR posting (strictly human-gated)**: after emitting the Review Pack, if a GitHub CLI/MCP integration is available, offer to post the confirmed **PR Review Comments** once the user confirms `owner/repo` and numeric PR ID. On explicit yes, read [`references/pr-posting.md`](references/pr-posting.md) before submitting (pins every finding inline on a diff hunk and reserves the top review body for priority highlights and AI–human duo attribution).
 
-**Done when**: all three sections match the template with only human-confirmed findings marked authoritative, no blanket approval verdict is issued, and Repo-mode memory is saved (if confirmed by the user) or skipped transparently.
+**Done when**: all three sections match the template with only human-confirmed findings marked authoritative, no blanket approval verdict is issued, Repo-mode memory is saved (if confirmed by the user) or skipped transparently, and any confirmed PR review is posted per `references/pr-posting.md` (or skipped if not requested).
