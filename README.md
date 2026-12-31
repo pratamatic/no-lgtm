@@ -75,13 +75,24 @@ Reply with your take (or shorthand: clean/blocking/follow-up: <why>), or ask bac
 
 ## Install
 
-**Global install recommended** — `no-lgtm` is a personal review workflow (`disable-model-invocation: true`), so installing globally makes `/no-lgtm` available across all your repos without adding skill files to each project:
+**Global install recommended** — `no-lgtm` is a personal review workflow (`disable-model-invocation: true`), so installing globally makes `/no-lgtm` available across all your repos without adding skill files to each project.
+
+**Claude Code (GitHub-native plugin):**
+
+```text
+/plugin marketplace add pratamatic/no-lgtm
+/plugin install no-lgtm@no-lgtm-marketplace
+```
+
+**Universal CLI (`npx skills`):**
 
 ```bash
 npx skills add pratamatic/no-lgtm -g
 ```
 
-For a single repo only, omit `-g` (`npx skills add pratamatic/no-lgtm`). Or copy `skills/no-lgtm/` manually into your agent's global skills directory (`~/.gemini/config/skills/no-lgtm/`, `~/.claude/skills/no-lgtm/`, or repo-local `.agents/skills/no-lgtm/`).
+For a single repo only, omit `-g` (`npx skills add pratamatic/no-lgtm`).
+
+**Manual:** clone/copy this repo as an Antigravity plugin (`~/.gemini/config/plugins/no-lgtm/`), or copy `skills/no-lgtm/` into your agent's skills directory (`~/.gemini/config/skills/no-lgtm/`, `~/.claude/skills/no-lgtm/`, or repo-local `.agents/skills/no-lgtm/`).
 
 ## Usage
 
@@ -99,6 +110,10 @@ For a single repo only, omit `-g` (`npx skills add pratamatic/no-lgtm`). Or copy
 no-lgtm/
 ├── README.md
 ├── LICENSE
+├── plugin.json                         # Antigravity plugin manifest
+├── .claude-plugin/
+│   ├── plugin.json                     # Claude Code plugin manifest
+│   └── marketplace.json                # Self-hosted Claude Code marketplace catalog
 └── skills/
     └── no-lgtm/
         ├── SKILL.md                    # Core 4-step workflow & style rules

@@ -1,0 +1,21 @@
+{
+  "$schema": "https://anthropic.com/claude-code/marketplace.schema.json",
+  "name": "no-lgtm-marketplace",
+  "description": "Human-led PR review coach that blocks rubber-stamp LGTMs.",
+  "owner": {
+    "name": "pratamatic"
+  },
+  "plugins": [
+    {
+      "name": "no-lgtm",
+      "description": "Human-led PR review coach that blocks rubber-stamp LGTMs.",
+      "version": "1.0.0",
+      "source": "./",
+      "category": "code-review",
+      "author": {
+        "name": "pratamatic",
+        "url": "https://github.com/pratamatic"
+      }
+    }
+  ]
+}

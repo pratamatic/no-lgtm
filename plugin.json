@@ -1,0 +1,17 @@
+{
+  "name": "no-lgtm",
+  "displayName": "no-lgtm",
+  "version": "1.0.0",
+  "description": "Human-led PR review coach that blocks rubber-stamp LGTMs.",
+  "author": {
+    "name": "pratamatic",
+    "url": "https://github.com/pratamatic"
+  },
+  "homepage": "https://github.com/pratamatic/no-lgtm",
+  "repository": "https://github.com/pratamatic/no-lgtm",
+  "suggestedPrompts": [
+    "/no-lgtm on current branch against main",
+    "Run no-lgtm on PR #412",
+    "Do a human-led review on this diff"
+  ]
+}
